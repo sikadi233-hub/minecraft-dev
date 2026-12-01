@@ -302,4 +302,47 @@ export function apply(ctx, config = {}) {
       return arbitrate(args, { ctx, config, signal: exec.signal })
     },
   }))
+
+  ctx.tools.register(defineTool({
+    name: 'mc_network',
+    description: 'Diagnose why a machine cannot reach GitHub or the Minecraft build repositories, and set up Maven '
+      + 'mirrors for Gradle. diagnose compares the OS resolver (the one that honours the hosts file and the DNS '
+      + 'cache) with public DNS-over-HTTPS endpoints, then probes TCP 443, TLS and HTTPS for github.com, npm, PaperMC, '
+      + 'Fabric, NeoForge, Forge, Gradle and Maven Central, reporting dns-stale / dns-failed / tcp-blocked / '
+      + 'tls-intercepted / http-error per host. hosts prints flush commands and temporary hosts entries (it never '
+      + 'writes system files). init writes <projectDir>/.mcdev/gradle/mirrors.init.gradle so mc_gradle mirrors=true '
+      + 'can apply it without touching ~/.gradle; Paper/Fabric/NeoForge/Forge repositories stay direct. mirrors '
+      + 'prints the script. Use when a scaffold build fails with UnknownHostException / Could not resolve / '
+      + 'connection reset, or when the user says GitHub is unreachable.',
+    parameters: {
+      action: {
+        type: 'string',
+        required: true,
+        enum: [...NETWORK_ACTIONS],
+        description: `Action to run: ${NETWORK_ACTIONS.join(', ')}.`,
+      },
+      targetDir: { type: 'string', description: 'init: absolute project root that receives .mcdev/gradle/mirrors.init.gradle.' },
+      hosts: { type: 'array', items: { type: 'string' }, description: 'diagnose/hosts: limit the probe to these hosts (default: the 14 known endpoints).' },
+      timeoutMs: { type: 'number', description: 'Per-probe timeout in milliseconds (default 8000).' },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          action: { type: 'string', required: true, description: 'The action that ran.' },
+          ok: { type: 'boolean', required: true, description: 'Whether every probed host is reachable (diagnose) or the action completed.' },
+          summary: { type: 'string', required: true, description: 'Table, verdict, advice or generated script.' },
+          paths: { type: 'array', items: { type: 'string' }, description: 'Files written by init.' },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `mc_network ${value.action} — ${value.ok ? 'ok' : 'needs attention'}\n${value.summary}`,
+      }],
+    },
+    execute(args, exec) {
+      return networkAction(args, { signal: exec.signal })
+    },
+  }))
 }
