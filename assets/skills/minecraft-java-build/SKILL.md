@@ -90,6 +90,7 @@ plugins {
 5. **依赖找不到**：仓库没配齐（第 4 节逐个核对）；SNAPSHOT 依赖旧坐标可能已下线，改用官方模板的坐标。
 6. **`JAVA_HOME` 指向错误 JDK**：多 JDK 机器上最常见，`java -version` 与编译级别对不上时报错。
 7. **代理/镜像**：国内网络下载慢可用 Gradle 镜像（如阿里云 mirror）替换 repository URL，但注意镜像不全。
+8. **网络相关报错**（`UnknownHostException` / `Could not resolve` / `Connection reset` / `Connect timed out`）：先跑 `mc_network diagnose` 判断是 DNS 缓存没刷新（`dns-stale`，先 flush DNS）、TCP 被拦（`tcp-blocked`，要代理）、还是只有构建依赖被墙（`mc_network init <项目>` 后用 `mc_gradle mirrors=true`）。镜像只替换 Maven Central 与 Gradle 插件门户，Paper/Fabric/NeoForge/Forge 的官方仓库不要镜像——镜像里没有这些 artifact。
 
 ## 7. Multi-loader 项目（进阶）
 

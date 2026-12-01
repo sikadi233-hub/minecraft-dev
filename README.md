@@ -47,6 +47,7 @@ Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/dee
 |---|---|
 | `mc_scaffold` | 一句话创建完整可构建项目：paper / fabric / forge / neoforge / spigot 五平台，自动配好构建脚本、主类、元数据、**时代对应的 Gradle wrapper** |
 | `mc_gradle` | 在项目里跑 `gradlew <task>`：终端卡片显示、超时自动杀进程树、输出头尾截断、非零退出码不报错而是可读呈现 |
+| `mc_network` | **网络诊断 + 构建镜像**：对比系统解析与公共 DoH（阿里/腾讯/Cloudflare/Google），逐主机报 `dns-stale`（DNS 缓存没刷新）/`dns-failed`/`tcp-blocked`/`tls-intercepted`/`http-error`，覆盖 GitHub、npm、PaperMC、Fabric、NeoForge、Forge、Gradle、Maven Central；`init` 在项目内生成 `.mcdev/gradle/mirrors.init.gradle`（不碰 `~/.gradle`），`mc_gradle mirrors=true` 自动 `-I` 应用；`hosts` 只打印建议，不写系统文件 |
 | `mc_codex` | **只在「Minecraft 架构师」预设里可用**：把架构 brief 写到 `<项目>/.dsh/codex-architect.md`，再用**你自己的 Codex CLI** 跑一次完全可见的架构会话——默认走官方 `codex app-server --stdio` 协议（**会话会出现在 Codex 桌面版列表里、可续聊**），也可 `mode: "exec"` 退回 `codex exec`；命令、完整输出、退出码、用时、改动文件、会话 id/线程 id、rollout 路径、token 用量全部回到会话里 |
 
 ### 4 个内置子代理（v0.5.0，四子代理团队）
@@ -242,6 +243,19 @@ cp -r <minecraft-dev 仓库>/preset/minecraft ~/.dsh/.agent-presets/
 - **Paper 是例外**：元数据检查失败（离线、仓库不可达）时仍按 `pinned-lenient` 生成，并在 `note` 里说明"未验证 paper-api 构建"——因为 Paper 的坐标本身就是 `<mc>-R0.1-SNAPSHOT`，生成不会错版本。
 - Fabric / NeoForge 解析失败**不会**回退：宁可报错，也不给你一个"其实是别的 MC 版本"的工程。
 - 解析结果缓存在 `.cache/dynamic/`（gitignored），6 小时内重复生成不联网。
+
+## 网络问题排查（mc_network）
+
+有些网络下 GitHub 或构建仓库打不开，根因往往不同——DNS 缓存没刷新、TCP 被拦、TLS 被劫持、或只有构建依赖被墙。先诊断，再决定怎么修：
+
+```text
+mc_network diagnose        # 14 个主机：系统解析 vs DoH、TCP/TLS/HTTPS、逐主机判定
+mc_network hosts           # 打印刷新 DNS 的命令与临时 hosts 建议（不会写系统文件）
+mc_network init <项目目录>  # 写 .mcdev/gradle/mirrors.init.gradle
+# 之后：mc_gradle mirrors=true 或 gradle -I .mcdev/gradle/mirrors.init.gradle build
+```
+
+判定含义：`dns-stale`（系统解析与公共 DNS 不一致，先 flush DNS）、`tcp-blocked`（需要代理或镜像）、`tls-intercepted`（证书被替换）、`http-error`（TLS 通了但服务异常）。镜像只替换 Maven Central 与 Gradle 插件门户；**Paper/Fabric/NeoForge/Forge 的官方仓库保持直连**（镜像里没有这些 artifact）。`mc_gradle` 在输出里发现 `UnknownHostException` / `Could not resolve` / `Connection reset` 时会直接提示跑 `mc_network diagnose`。
 
 ## 前置要求
 

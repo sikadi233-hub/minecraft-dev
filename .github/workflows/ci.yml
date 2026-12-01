@@ -48,7 +48,10 @@ jobs:
           tar -tzf "$RUNNER_TEMP"/minecraft-dev-*.tgz > "$RUNNER_TEMP/contents.txt"
           grep -q '^package/LICENSE$' "$RUNNER_TEMP/contents.txt" || { echo 'LICENSE missing from the tarball'; exit 1; }
           grep -q '^package/NOTICE$' "$RUNNER_TEMP/contents.txt" || { echo 'NOTICE missing from the tarball'; exit 1; }
+          grep -q '^package/CONTRIBUTING.md$' "$RUNNER_TEMP/contents.txt" || { echo 'CONTRIBUTING.md missing from the tarball'; exit 1; }
+          grep -q '^package/docs/THIRD-PARTY.md$' "$RUNNER_TEMP/contents.txt" || { echo 'the third-party registry is missing from the tarball'; exit 1; }
           grep -q '^package/lib/arbitration/audit.js$' "$RUNNER_TEMP/contents.txt" || { echo 'arbitration engine missing from the tarball'; exit 1; }
+          grep -q '^package/lib/network-probe.js$' "$RUNNER_TEMP/contents.txt" || { echo 'network probe missing from the tarball'; exit 1; }
           echo "tarball contents verified"
       - name: Licence headers present
         run: |

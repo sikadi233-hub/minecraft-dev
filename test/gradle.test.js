@@ -351,3 +351,12 @@ test('gradleResultView turns the rendered text into a terminal result view', () 
 
   assert.equal(gradleResultView({ task: 'build' }, { content: [] }), undefined)
 })
+
+test('a resolution failure points at mc_network instead of guessing', () => {
+  const base = { exitCode: 1, signal: null, timedOut: false, timeoutMs: 1000 }
+  const network = renderGradleResult({ ...base, output: { text: 'FAILURE: Build failed\n> Could not resolve all files for configuration :compileClasspath.' } })
+  assert.match(network, /\[hint\] network failure detected/)
+  assert.match(network, /mc_network diagnose/)
+  const plain = renderGradleResult({ ...base, output: { text: 'FAILURE: compilation error at Foo.java:12' } })
+  assert.equal(/\[hint\]/.test(plain), false)
+})

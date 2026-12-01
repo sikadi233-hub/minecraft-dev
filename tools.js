@@ -13,6 +13,7 @@ import { ACTIONS, arbitrate } from './lib/arbitration/tool.js'
 import { renderGradleResult, runGradle } from './lib/gradle.js'
 import { gradleCallView, gradleResultView, scaffoldCallView } from './lib/present.js'
 import { scaffoldProject } from './lib/scaffold.js'
+import { ACTIONS as NETWORK_ACTIONS, ensureInitScript, mirrorGradleArgs, networkAction } from './lib/network-tool.js'
 import { SUPPORTED_PLATFORMS } from './lib/versions.js'
 
 const SCAFFOLD_DESCRIPTION = `Create a new Minecraft project from the bundled template. `
@@ -154,6 +155,10 @@ export function apply(ctx, config = {}) {
       task: { type: 'string', required: true, description: 'Gradle task to run, e.g. build, clean, runClient, runServer, runData.' },
       args: { type: 'array', items: { type: 'string' }, description: 'Extra arguments appended to the task, e.g. --no-daemon, -Pfoo=bar.' },
       timeoutMs: { type: 'number', description: 'Timeout in milliseconds; defaults to the plugin config gradleTimeoutMs (600000). Kills the whole process tree on expiry.' },
+      mirrors: {
+        type: 'boolean',
+        description: 'Apply the project mirror init script (mc_network init <projectDir> is generated automatically when missing), so Maven Central and the plugin portal go through the configured mirrors while Paper/Fabric/NeoForge repositories stay direct.',
+      },
       description: { type: 'string', description: 'Short human description for the terminal card.' },
     },
     output: {
