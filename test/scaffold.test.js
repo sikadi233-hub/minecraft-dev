@@ -240,6 +240,25 @@ test('scaffold fabric 26.3 pins the verified coordinate set and a provisioned to
   }
 })
 
+test('scaffold fabric 26.4 pins loader 0.20.1 and Fabric API 0.169.2+26.4', async () => {
+  const { target, read } = await scaffoldPlatform('fabric', '26.4')
+  try {
+    const build = await read('build.gradle')
+    assert.match(build, /net\.fabricmc\.fabric-loom' version "1\.19\.7"/)
+    assert.doesNotMatch(build, /fabric-loom-remap/)
+    assert.match(build, /implementation "net\.fabricmc:fabric-loader:0\.20\.1"/)
+    assert.match(build, /implementation "net\.fabricmc\.fabric-api:fabric-api:0\.169\.2\+26\.4"/)
+    assert.match(build, /languageVersion = JavaLanguageVersion\.of\(25\)/)
+    assert.match(await read('gradle/wrapper/gradle-wrapper.properties'), /gradle-9\.8\.0-bin\.zip/)
+
+    const modJson = await read('src/main/resources/fabric.mod.json')
+    assert.match(modJson, /"java": ">=25"/)
+    assert.match(modJson, /"minecraft": "~26\.4"/)
+  } finally {
+    await rm(target, { recursive: true, force: true })
+  }
+})
+
 test('scaffold forge 1.7.10 uses the anatawa12 fork and mcmod.info metadata', async () => {
   const { result, target, read } = await scaffoldPlatform('forge', '1.7.10')
   try {

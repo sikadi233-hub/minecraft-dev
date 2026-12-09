@@ -9,3 +9,4 @@
 | 1.21.11 | ok (truncated 168/360) 97 KB | fabric-api:0.141.6+1.21.11 |
 | 26.2 | ok (truncated 158/389) 99 KB | fabric-api:0.157.0+26.2 |
 | 26.3 | ok 273 KB | fabric-api:0.161.0+26.3 |
+| 26.4 | ok 284 KB | fabric-api:0.169.2+26.4 |
