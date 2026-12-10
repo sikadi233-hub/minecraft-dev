@@ -2,9 +2,9 @@
 
 [![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![CI](https://github.com/sikadi233-hub/minecraft-dev/actions/workflows/ci.yml/badge.svg)](https://github.com/sikadi233-hub/minecraft-dev/actions/workflows/ci.yml)
 
-Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）：让 agent 更擅长写 Minecraft 服务端插件与模组，覆盖 **MC 1.7.10 ~ 26.3 全时代**。v0.12 起提供三样别处没有的东西：**18 份离线 API 签名索引**（`references/api-index/`，钉选线从 1.7.10 到 26.3）、**确定性分片流水线 `mc_arbitrate`**（契约冻结 → brief → 审计 → 合并 → 编译 → 定点路由，全程不调模型）、**21 条高置信静态审计规则**（含 5 条跨分片检查）。许可以 **Apache-2.0 + NOTICE** 发布。
+Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）：让 agent 更擅长写 Minecraft 服务端插件与模组，覆盖 **MC 1.7.10 ~ 26.4 全时代**（Fabric 26.4 线已钉选并实测构建）。v0.12 起提供三样别处没有的东西：**19 份离线 API 签名索引**（`references/api-index/`，钉选线从 1.7.10 到 26.4）、**确定性分片流水线 `mc_arbitrate`**（契约冻结 → brief → 审计 → 合并 → 编译 → 定点路由，全程不调模型）、**21 条高置信静态审计规则**（含 5 条跨分片检查）。许可以 **Apache-2.0 + NOTICE** 发布。
 
-**English:** a Minecraft development plugin for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.3, 18 offline API signature indexes generated from the pinned artefacts, and a deterministic sharded pipeline (`mc_arbitrate`) - contract freeze, per-shard briefs, 21 audit rules, merge, compile-error routing - with no model call inside the engine. Apache-2.0 with NOTICE.
+**English:** a Minecraft development plugin for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.4 (Fabric 26.4 pinned and build-verified), 19 offline API signature indexes generated from the pinned artefacts, and a deterministic sharded pipeline (`mc_arbitrate`) - contract freeze, per-shard briefs, 21 audit rules, merge, compile-error routing - with no model call inside the engine. Apache-2.0 with NOTICE.
 
 适配 dsh **≥ 0.1.5-rc.1**（profile/bundle 插件体系；低于此版本请用 0.7.0 及更早版本），覆盖三条线：**0.1.5-rc.x**（目录形态 preset）、**0.1.7-rc.x**（`agentPresets` 声明形态；0.1.5~0.1.6 仍是 $DSH_HOME/.agent-presets 目录）、**0.2.0-rc.x / 0.2.1-rc.x**。实测过：`0.1.5-rc.2`、`0.1.7-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`（2026-10-29，独立 profile 实跑）。`0.2.2-alpha` 未实测 —— peer 会放行但 API 未逐条核对。⚠️ **dsh 0.2.0 起有插件兼容性门禁**（`evaluatePluginCompatibility`）：`@deepseek-ai/dsh*` peer 与运行版本不匹配会**拒绝整包**，不是警告。
 
@@ -219,12 +219,12 @@ cp -r <minecraft-dev 仓库>/preset/minecraft ~/.dsh/.agent-presets/
 | 平台 | 支持版本 | Java |
 |---|---|---|
 | paper | 1.20.x / 1.21.x / 26.2 / **26.3**（Paper 侧目前只有 `-alpha` 构建） | 17 / 21 / 25 |
-| fabric | 1.20.1 / 1.21.x / 26.2 / **26.3** | 17 / 21 / 25 |
+| fabric | 1.20.1 / 1.21.x / 26.2 / 26.3 / **26.4**（loom 1.19.7 / Gradle 9.8 / Java 25 Gradle JVM） | 17 / 21 / 25 |
 | forge | 1.7.10 / 1.12.2 / 1.16.5 / 1.20.1 | 8 / 8 / 8 / 17 |
 | neoforge | 1.20.1 / **1.21.1** / 1.21.x（1.21.11）/ 26.2 / **26.3**（上游只有 `-beta`） | 17 / 21 / 21 / 25 |
 | spigot | 1.7.10 / 1.12.2 | 8 |
 
-26.x 的坐标按版本钉死（26.2 与 26.3 各一套）：mod 平台请求一个未钉的版本（如 `26.4`）会**显式报错**并列出已钉版本，不会静默给你另一版的项目。26.2 的坐标：fabric `loom 1.17.19 / loader 0.19.3 / api 0.157.0+26.2`、neoforge `moddev 2.0.144 / 26.2.0.59`；26.3：fabric `loom 1.17.21 / loader 0.19.5 / api 0.161.0+26.3`、neoforge `moddev 2.0.147 / 26.3.0.12-beta`。26.3 的 Java 仍是 25。**四组真机构建已跑通**（2026-09）：paper 26.2（对照）/ paper 26.3 / fabric 26.3 / neoforge 26.3 全部 BUILD SUCCESSFUL。fabric 的 loom 刻意留在 1.17 线：1.18.2 要求 **Gradle 自身跑在 Java 25** 上（`requires at least JVM runtime version 25`），会把「用旧 JDK 启动 Gradle」的用户全部挡掉。
+26.x 的坐标按版本钉死（26.2、26.3，以及 Fabric 26.4）：mod 平台请求一个未钉的版本（如 `26.5`）会**显式报错**并列出已钉版本，不会静默给你另一版的项目。26.2 的坐标：fabric `loom 1.17.19 / loader 0.19.3 / api 0.157.0+26.2`、neoforge `moddev 2.0.144 / 26.2.0.59`；26.3：fabric `loom 1.17.21 / loader 0.19.5 / api 0.161.0+26.3`、neoforge `moddev 2.0.147 / 26.3.0.12-beta`；**26.4 Fabric**：`loom 1.19.7 / loader 0.20.1 / api 0.169.2+26.4 / Gradle 9.8.0`。26.2/26.3 的 fabric loom 留在 1.17 线是刻意的：1.18.2 要求 **Gradle 自身跑在 Java 25** 上，会把「用旧 JDK 启动 Gradle」的用户挡掉；但 26.4 的 Minecraft setup 在 loom 1.17/1.18 上直接失败（`NumberFormatException: "3-mojang"`），只能升到 1.19.7——它同样要求 Gradle 9.8 + Gradle JVM 25，因此 26.4 线的用户必须用 JDK 25 启动 Gradle。**Fabric 26.4 已真机构建通过**（2026-12-09，`BUILD SUCCESSFUL`）；Paper/NeoForge 26.4 尚未钉选（上游目前只有 alpha/beta）。
 
 #### 任意版本：Paper / Fabric / NeoForge 的动态解析（v0.14.0）
 
@@ -278,14 +278,14 @@ npm run check-api-index      # 只校验已提交索引的 provenance 是否完�
 
 每个平台技能下有一份 `references/api-index/<MC 版本>.md`，由 `scripts/fetch-mc-api-index.mjs` 用 `javap -public`（或源码正则）从**钉选版本的工件**提取，用于离线 `grep` 精确签名 —— 因为 web 兜底在不少网络下不可靠，而"凭记忆写签名"是本项目的铁律禁区。
 
-线的清单**不单独维护**：脚本直接读 `lib/versions.js` 的 `PLATFORM_LINES`（与 `mc_scaffold` 同一张表），所以索引不会与插件钉选的版本漂移。当前矩阵 19 条线，已生成 **18 条**：
+线的清单**不单独维护**：脚本直接读 `lib/versions.js` 的 `PLATFORM_LINES`（与 `mc_scaffold` 同一张表），所以索引不会与插件钉选的版本漂移。当前矩阵 20 条线，已生成 **19 条**：
 
 | 平台 | 索引线 | 来源工件 | 深度 |
 |---|---|---|---|
 | Paper | `1.20.6` `1.21.8` `26.2` `26.3` | `paper-api`（26.x 二进制 / 旧线时间戳快照 jar） | 26.3 深层 300 KB，其余 100 KB |
 | NeoForge | `1.20.1` `1.21.1` `1.21.11` `26.2` `26.3` | `neoforge`（本地 `-sources.jar` 优先，其次二进制） | 26.3 深层 300 KB |
 | Forge | `1.7.10` `1.12.2` `1.16.5` `1.20.1` | `forge-<mc>-<ver>-universal.jar` | 1.20.1 深层 |
-| Fabric | `1.20.1` `1.21.11` `26.2` `26.3` | `fabric-api` 的模块 jar（聚合 POM 解析出模块版本） | 26.3 深层 |
+| Fabric | `1.20.1` `1.21.11` `26.2` `26.3` `26.4` | `fabric-api` 的模块 jar（聚合 POM 解析出模块版本） | 26.4 深层 284 KB，其余 100 KB |
 | Spigot | `1.12.2` | `spigot-api`（时间戳快照） | 深层 300 KB |
 | Spigot | `1.7.10` | — | ❌ `snapshot-unresolved`（该线本就要求本地 vendored jar，无公开工件） |
 
@@ -295,7 +295,7 @@ npm run check-api-index      # 只校验已提交索引的 provenance 是否完�
 
 - **它是检索辅助，不是权威。** 每份文件头有 `PROVENANCE`（坐标、sha1、日期、JDK、`mapping`、`classes=kept/total`），`TRUNCATED` 表示已按预算裁剪（技能里提到的类优先、其余按包轮转，避免整包消失）。
 - **`mapping=srg|intermediary`** 表示工件里 MC 类型是混淆名（`func_/class_`），签名里的类型名**不可直接照抄**，需要 deobf/api 工件。
-- 体积预算：单文件 ≤ 300 KB、全部索引 ≤ 3 MB（`test/api-index.test.js` 强制）；当前 18 份 ≈ 2.6 MB，`npm pack` ≈ 640 KB。
+- 体积预算：单文件 ≤ 300 KB、全部索引 ≤ 3 MB（`test/api-index.test.js` 强制）；当前 19 份 ≈ 2.8 MB，`npm pack` ≈ 640 KB。
 - 生成器**不进入 `npm test`**：网络不稳，索引是可提交的产物，`check-api-index` 只做本地校验。
 - 索引只含**公开成员签名**（类名 + 成员声明），不含源码正文与方法体；各平台的 `NOTICE.md` 记录了坐标、许可证与官方文档链接。
 - 未覆盖/存疑时，退回 `references/api/*.md` 与官方文档 —— 技能里的铁律不变。
@@ -322,6 +322,7 @@ npm run check-api-index      # 只校验已提交索引的 provenance 是否完�
 - 用户本地同名技能（`~/.dsh/skills/` 等，rank 低于 600）会覆盖本包 bundled 技能——预期行为，冲突时删本地同名目录。
 - 版本信息以 2026-09 为准；26.x 生态仍在快速变化（**Paper 26.3 只有 `-alpha` 构建、NeoForge 26.3 只有 `-beta`**，26.2 两边都已 stable）。
 - **26.3 已真机构建验证，但生态仍是 alpha/beta 期**：2026-09 实跑四组构建全部成功 —— paper 26.2（对照，13s）、paper 26.3（8s，`26.3.build.+` 命中上游 `-alpha` 构建）、fabric 26.3（23s）、neoforge 26.3（6m43s，NeoForge `26.3.0.12-beta` + moddev 2.0.147）。但 **Paper 26.3 目前只有 `-alpha` 构建、NeoForge 26.3 只有 `-beta`**，生产使用前请自行评估；26.2 两边都已 stable。
+- **26.4（2026-12-08）目前只钉了 Fabric 线**：loader 0.20.1 / Fabric API `0.169.2+26.4` / loom 1.19.7 / Gradle 9.8.0，2026-12-09 真机构建通过。与 26.2/26.3 不同，26.4 必须用 **JDK 25 启动 Gradle**（loom 1.19 的要求），并且 loom 1.17/1.18 会在 Minecraft setup 阶段失败。Paper 26.4 只有 `-alpha`（`26.4.build.53-alpha`）、NeoForge 26.4 只有 `26.4.0.0-beta`，均尚未钉选。
 - **fabric 模板的 toolchain 修复（v0.9.0）**：两个 fabric 模板此前缺 foojay 解析器与 `java.toolchain`，只写 `options.release` + source/targetCompatibility —— 环境 JDK 低于目标时（本机默认 Java 22、26.x 线目标 25）直接报「不支持发行版本 25」且无法自举。现在与 paper/neoforge 一致：`settings.gradle` 带 `org.gradle.toolchains.foojay-resolver-convention:1.0.0`，`build.gradle` 用 `java { toolchain { languageVersion = JavaLanguageVersion.of(N) } }`，由 foojay 自动 provision。**这是 fabric（含 1.20/1.21 线）长期存在的缺陷，本次因真机构建才暴露。**
 - 市场类型判定：preset 文件（`preset.yml` + `agent.cordis.yml`）必须放在仓库的 `preset/minecraft/` 子目录——放仓库根目录会把市场类型从 cordis-plugin 误判为 agent-preset。
 - preset 人设为 2026-09 基线；26.x 生态（NeoForge 26.3 beta）变化时以技能 references 更新为准。

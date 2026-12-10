@@ -63,9 +63,14 @@ test('the template and builder versions follow the generation', () => {
   assert.equal(paperTemplate('1.21.4'), 'paper')
   assert.equal(fabricTemplate('1.21.4'), 'fabric')
   assert.equal(fabricTemplate('26.3'), 'fabric-26')
+  assert.equal(fabricTemplate('26.4'), 'fabric-26')
   assert.equal(loomVersionFor('1.21.4'), '1.17.19')
   assert.equal(loomVersionFor('26.3'), '1.17.21')
+  // 26.4 forced the loom 1.19 / Gradle 9.8 generation (1.17/1.18 fail Minecraft setup).
+  assert.equal(loomVersionFor('26.4'), '1.19.7')
   assert.equal(gradleVersionFor('fabric', '1.21.4'), '9.5.1')
+  assert.equal(gradleVersionFor('fabric', '26.3'), '9.5.1')
+  assert.equal(gradleVersionFor('fabric', '26.4'), '9.8.0')
 })
 
 test('NeoForge series and template follow the Minecraft version', () => {

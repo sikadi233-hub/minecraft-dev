@@ -31,6 +31,13 @@ node scripts/prior-art.mjs "<功能关键词>" [--limit 5] [--json]
 
 ## 3. 记录
 
+### 2026-12-09 · MC 26.4 钉选线（Fabric 试点）
+
+- 查询：`minecraft 26.4`、`fabric meta 26.4`、`neoforge 26.4 maven`、`paper 26.4 paper-api`、GitHub PR/issue `26.4`
+- 命中：Fabric loader 0.20.1 / Fabric API 0.169.2+26.4（meta.fabricmc.net、Modrinth）；NeoForge 26.4.0.0-beta（maven.neoforged.net）；Paper 26.4.build.53-alpha（repo.papermc.io）；上游仓库暂无 26.4 的 PR/issue
+- 决定：`adopt`（沿用现有 `PLATFORM_LINES` 与加载器元数据，不引入生成器或新依赖）
+- 理由：动态解析（v0.14）已能现场生成 26.4 的未验证工程；本次只把 Fabric 线提升为钉选，并用真实构建验证。Paper/NeoForge 目前只有 alpha/beta，留待后续 PR。
+
 ### 2026-12-02 · mc_network：DNS/网络诊断 + Gradle 镜像
 
 - 查询：`gradle init script aliyun mirror`、`BMCLAPI`、`github520 hosts`、`dns check flush hosts tool`、`minecraft maven mirror gradle`、代码搜索 `paper-api scaffold template`

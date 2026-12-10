@@ -50,8 +50,8 @@ test('toApiVersion derives plugin.yml api-version', () => {
   assert.equal(toApiVersion('1.21.8'), '1.21')
   assert.equal(toApiVersion('26.2'), '26.2')
   assert.equal(toApiVersion('26.3'), '26.3')
-  // A bare major falls back to the current line (v0.9: 26.3).
-  assert.equal(toApiVersion('26'), '26.3')
+  // A bare major falls back to the current line (v0.15: 26.4).
+  assert.equal(toApiVersion('26'), '26.4')
   assert.equal(toApiVersion('1.20.x'), '1.20')
 })
 
@@ -90,6 +90,8 @@ test('resolveLine hits every platform x line with the expected Java level', () =
     ['paper', '26.3', 25],
     ['fabric', '26.3', 25],
     ['neoforge', '26.3', 25],
+    // v0.15: MC 26.4 (2026-12-08) — Fabric line first, Java stays 25.
+    ['fabric', '26.4', 25],
   ]
   for (const [platform, version, java] of expectations) {
     assert.equal(defaultJavaVersion(platform, version), java, `${platform} ${version}`)
@@ -119,11 +121,11 @@ test('resolveLine rejects unknown lines and platforms with the supported lists',
     /no template pinned to neoforge 1\.21\.3; supported Minecraft versions: 1\.20\.1, 1\.21\.11, 1\.21\.1, 26\.2, 26\.3/,
   )
   // v0.9: a TWO-part version that only prefix-matched a line is rejected too —
-  // `fabric 26.4` used to fall through to the `26` entry and silently build a
-  // 26.2 project.
+  // `fabric 26.5` must not fall through to the `26` entry and silently build a
+  // 26.2 project. 26.4 is pinned now, so the next unpinned line is the probe.
   assert.throws(
-    () => resolveLine('fabric', '26.4'),
-    /no template for fabric 26\.4; supported Minecraft versions: 1\.20\.1, 1\.21\.11, 26\.2, 26\.3/,
+    () => resolveLine('fabric', '26.5'),
+    /no template for fabric 26\.5; supported Minecraft versions: 1\.20\.1, 1\.21\.11, 26\.2, 26\.3, 26\.4/,
   )
   assert.throws(
     () => resolveLine('neoforge', '26.4'),
@@ -177,6 +179,13 @@ test('lineCoords returns the per-line pinned coordinates', () => {
   })
   assert.equal(lineCoords('neoforge', '26.3').moddevVersion, '2.0.147')
   assert.equal(lineCoords('neoforge', '26.3').neoVersion, '26.3.0.12-beta')
+  // v0.15: 26.4 Fabric coordinates, read from the loaders' metadata on 2026-12.
+  assert.deepEqual(lineCoords('fabric', '26.4'), {
+    gradleVersion: '9.8.0',
+    loomVersion: '1.19.7',
+    loaderVersion: '0.20.1',
+    fabricApiVersion: '0.169.2+26.4',
+  })
   // Paper has no coords: falls back to {}.
   assert.deepEqual(lineCoords('paper', '1.21.8'), {})
   assert.deepEqual(lineCoords('paper', '26.3'), {})

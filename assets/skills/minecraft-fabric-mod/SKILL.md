@@ -2,7 +2,7 @@
 
 > 前置：构建/Java 版本问题同时加载 minecraft-java-build。
 > **铁律：API 签名一律 `read_file` 查 `references/api/`，禁止凭记忆写签名。** 参考里没有的，用 web 工具查官方文档（fabricmc.net / meta.fabricmc.net），不要编。
-> 核对日期：2026-09（26.3 线复核：loader 0.19.5 / loom 1.17.21 / Fabric API `0.161.0+26.3`，并已真机构建通过；26.2 线钉选值不变）。版本随生态漂移，表外版本先查官方源再动手。
+> 核对日期：2026-12（26.4 线复核：loader 0.20.1 / loom 1.19.7 / Gradle 9.8.0 / Fabric API `0.169.2+26.4`，2026-12-09 真机构建通过；26.2/26.3 线钉选值不变）。版本随生态漂移，表外版本先查官方源再动手。
 
 > **签名索引（离线，可选）**：若 `references/api-index/` 下有对应版本的 `.md`，先 `grep` 它定位精确签名（头部 `TRUNCATED` 表示已裁剪、`mapping=srg|intermediary` 表示 MC 类型是混淆名、不可照抄）；没有索引或索引未覆盖时，退回 `references/api/` 与官方文档。覆盖情况见 `references/api-index/COVERAGE.md`。
 
@@ -20,17 +20,18 @@
 | 1.20 | 1.20.1 | 17 | 9.5.1 | 1.17.19 | 0.19.3 | `0.92.11+1.20.1` |
 | 1.21 | 1.21.11 | 21 | 9.5.1 | 1.17.19 | 0.19.3 | `0.141.6+1.21.11` |
 | 26 | 26.2 | 25 | 9.5.1 | 1.17.19 | 0.19.3 | `0.157.0+26.2` |
-| 26.3 | **26.3（当前 26.x，2026-09-15 发布）** | 25 | 9.5.1 | **1.17.21** | **0.19.5** | `0.161.0+26.3` |
+| 26.3 | 26.3（2026-09-15 发布） | 25 | 9.5.1 | **1.17.21** | **0.19.5** | `0.161.0+26.3` |
+| 26.4 | **26.4（当前 26.x，2026-12-08 发布）** | 25 | **9.8.0** | **1.19.7** | **0.20.1** | `0.169.2+26.4` |
 
-- 26.x 有**两条独立钉选线**：`26` = 26.2（loom 1.17.19 / loader 0.19.3 / Fabric API `0.157.0+26.2`），`26.3` = 26.3（loom 1.17.21 / loader 0.19.5 / Fabric API `0.161.0+26.3`）。两条线的 MC 全版本互相钉死，写全版本号（如 `26.3`）才命中 26.3 线。
-- 26.3 侧 Fabric 已就绪且**已真机构建通过**（2026-09）：26.3 在 meta.fabricmc.net 标记为 stable，loader 0.19.5 为当前 stable；Architectury 移植指南声明其 26.3 最低目标为 Fabric API **0.160.5**，maven 上已出到 `0.161.0+26.3`（逐日发版，写代码前查 metadata）。
-- ⚠️ **loom 留在 1.17 线是刻意的**：maven 上 loom 最新 stable 是 `1.18.2`，但它要求 **Gradle 自身运行在 Java 25** 上——实测在 Java 22 环境报 `Dependency requires at least JVM runtime version 25. This build uses a Java 22 JVM`，构建直接失败。用 `1.17.21` 则同一环境构建成功（2026-09 实测）。只有在确定用户会用 JDK 25 启动 Gradle 时才升 1.18.x。
+- 26.x 有**三条独立钉选线**：`26` = 26.2（loom 1.17.19 / loader 0.19.3 / Fabric API `0.157.0+26.2`），`26.3` = 26.3（loom 1.17.21 / loader 0.19.5 / Fabric API `0.161.0+26.3`），`26.4` = 26.4（loom 1.19.7 / loader 0.20.1 / Fabric API `0.169.2+26.4`）。三条线的 MC 全版本互相钉死，写全版本号（如 `26.4`）才命中 26.4 线。
+- 26.3 侧 Fabric 已就绪且**已真机构建通过**（2026-09）；26.4 同样已实测构建通过（2026-12-09）：26.4 在 meta.fabricmc.net 标记为 stable，loader 0.20.1，Fabric API `0.169.2+26.4`（逐日发版，写代码前查 metadata）。
+- ⚠️ **26.2/26.3 的 loom 留在 1.17 线是刻意的**：1.18.2 要求 **Gradle 自身运行在 Java 25** 上——实测在 Java 22 环境报 `Dependency requires at least JVM runtime version 25. This build uses a Java 22 JVM`，构建直接失败。但 **26.4 必须用 loom 1.19.7**：loom 1.17/1.18 在 MC 26.4 的 setup 阶段报 `NumberFormatException: "3-mojang"`，无法构建。代价是 26.4 线要求 **Gradle 9.8 + 用 JDK 25 启动 Gradle**；26.2/26.3 仍保持 1.17.x + Gradle 9.5.1。
 - ⚠️ **fabric 模板的 Java 目标走 toolchain**（v0.9.0 起）：`settings.gradle` 声明 `org.gradle.toolchains.foojay-resolver-convention:1.0.0`，`build.gradle` 用 `java { toolchain { languageVersion = JavaLanguageVersion.of(N) } }`。**不要**改回 `options.release` + source/targetCompatibility：环境 JDK 低于目标时（如环境 22、目标 25）那条路会报「不支持发行版本 25」且无法自举。旧版模板缺这个声明，属已修缺陷。
 - 26.3 的移植变更（Architectury API 21.1 → 22：`LootEvent`、扩展菜单、`BlockTransformerHooks`、`FuelRegistry`、`BiomeHooks`）见 minecraft-neoforge-mod 技能的 `references/api/changes-26.3.md`。**Fabric 核心 API 的 26.3 变更清单本技能未核对**——以 Fabric 官方文档/博客与该版本 changelog 为准，别按记忆写。
 - **映射**：1.20.1 / 1.21.11 用 `mappings loom.officialMojangMappings()`（mojmap）；**26.x 不写映射行**（26.1 起无混淆）。yarn 在 1.x 时代存在但本技能不用，26.x 无 yarn。
 - **构建插件 id**：1.20.1 / 1.21.11（混淆时代）用 `net.fabricmc.fabric-loom-remap`；26.x（无混淆）用原生 `net.fabricmc.fabric-loom`。
-- 坐标查询：版本总览 https://fabricmc.net/develop ；全版本数据 https://meta.fabricmc.net/v2/versions/loader 、`/versions/game`（确认 26.3 为 stable、快照线为 26.4-snapshot-1）、`/versions/yarn`（可确认 26.x yarn 条目为 0）、maven 元数据 https://maven.fabricmc.net/ 。
-- loom 官方示例钉的是 `1.17-SNAPSHOT`；1.x 线与 26.2 / 26.3 线模板都钉 1.17 系 stable（`1.17.19` / `1.17.21`）；改 loom 版本前先查 maven-metadata.xml，并注意 1.18+ 的 Java 25 Gradle-JVM 要求（见上）。
+- 坐标查询：版本总览 https://fabricmc.net/develop ；全版本数据 https://meta.fabricmc.net/v2/versions/loader 、`/versions/game`（确认 26.4 为 stable）、`/versions/yarn`（可确认 26.x yarn 条目为 0）、maven 元数据 https://maven.fabricmc.net/ 。
+- loom 官方示例钉的是 `1.17-SNAPSHOT`；1.x 线与 26.2 / 26.3 线模板钉 1.17 系 stable（`1.17.19` / `1.17.21`），26.4 线钉 **1.19.7**；改 loom 版本前先查 maven-metadata.xml，并注意 26.4 线的 Gradle 9.8 + Java 25 Gradle-JVM 要求（见上）。
 
 ## 3. 项目骨架
 
