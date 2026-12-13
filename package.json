@@ -1,8 +1,8 @@
 {
   "name": "minecraft-dev",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "author": "sikadi233",
-  "description": "Minecraft development for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.3, offline API signature indexes, the mc_scaffold/mc_gradle tools, and a deterministic sharded pipeline (mc_arbitrate) with 21 audit rules.",
+  "description": "Minecraft development for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.4, offline API signature indexes, the mc_scaffold/mc_gradle tools, and a deterministic sharded pipeline (mc_arbitrate) with 21 audit rules.",
   "type": "module",
   "main": "skills.js",
   "repository": {
@@ -52,8 +52,8 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-tools": "^0.1.5-rc.1 || ^0.1.7-rc.1 || ^0.2.0-rc.2",
-    "@deepseek-ai/dsh-skill": "^0.1.5-rc.1 || ^0.1.7-rc.1 || ^0.2.0-rc.2",
+    "@deepseek-ai/dsh-tools": "^0.1.5-rc.1 || ^0.1.7-rc.1 || ^0.2.0-rc.2 || ^0.3.0-rc.1",
+    "@deepseek-ai/dsh-skill": "^0.1.5-rc.1 || ^0.1.7-rc.1 || ^0.2.0-rc.2 || ^0.3.0-rc.1",
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "scripts": {
@@ -83,5 +83,8 @@
     "ai-agent",
     "skills"
   ],
-  "homepage": "https://github.com/sikadi233-hub/minecraft-dev"
+  "homepage": "https://github.com/sikadi233-hub/minecraft-dev",
+  "engines": {
+    "dsh": "^0.2.2-rc.5 || ^0.3.0-rc.1"
+  }
 }

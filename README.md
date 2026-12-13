@@ -6,7 +6,7 @@ Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/dee
 
 **English:** a Minecraft development plugin for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.4 (Fabric 26.4 pinned and build-verified), 19 offline API signature indexes generated from the pinned artefacts, and a deterministic sharded pipeline (`mc_arbitrate`) - contract freeze, per-shard briefs, 21 audit rules, merge, compile-error routing - with no model call inside the engine. Apache-2.0 with NOTICE.
 
-适配 dsh **≥ 0.1.5-rc.1**（profile/bundle 插件体系；低于此版本请用 0.7.0 及更早版本），覆盖三条线：**0.1.5-rc.x**（目录形态 preset）、**0.1.7-rc.x**（`agentPresets` 声明形态；0.1.5~0.1.6 仍是 $DSH_HOME/.agent-presets 目录）、**0.2.0-rc.x / 0.2.1-rc.x**。实测过：`0.1.5-rc.2`、`0.1.7-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`（2026-10-29，独立 profile 实跑）。`0.2.2-alpha` 未实测 —— peer 会放行但 API 未逐条核对。⚠️ **dsh 0.2.0 起有插件兼容性门禁**（`evaluatePluginCompatibility`）：`@deepseek-ai/dsh*` peer 与运行版本不匹配会**拒绝整包**，不是警告。
+适配 dsh **≥ 0.1.5-rc.1**（profile/bundle 插件体系；低于此版本请用 0.7.0 及更早版本），覆盖四条线：**0.1.5-rc.x**（目录形态 preset）、**0.1.7-rc.x**（`agentPresets` 声明形态；0.1.5~0.1.6 仍是 $DSH_HOME/.agent-presets 目录）、**0.2.0-rc.x / 0.2.1-rc.x / 0.2.2-rc.x**、**0.3.0-rc.x**。实测过：`0.1.5-rc.2`、`0.1.7-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`（2026-10-29）、`0.2.2-rc.5`（2026-12-02）、**`0.3.0-rc.1`（2026-12-14，API 逐条核对：`defineTool`、`ctx.tools.register`、`skills.registerProvider` 的 `cwd`、`agentPresets.register`、`tool-subagent` 的 `agentPreset` 均未变）**。`package.json` 的 `engines.dsh` 现在显式声明 "`^0.2.2-rc.5 || ^0.3.0-rc.1`"，存在 `engines.dsh` 时由它单独决定放行（peer 声明仍保持同步）。⚠️ **dsh 0.2.0 起有插件兼容性门禁**（`evaluatePluginCompatibility`）：`@deepseek-ai/dsh*` peer 与运行版本不匹配会**拒绝整包**，不是警告。
 
 已被 [awesome-dsh-plugin](https://awesome-dsh-plugin.com) 收录（`Skills` 分类）。
 
