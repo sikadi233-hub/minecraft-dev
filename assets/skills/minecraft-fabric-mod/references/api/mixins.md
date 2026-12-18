@@ -88,7 +88,7 @@ private int onGetCount(ItemStack stack) {
 2. **看日志**：`run/` 目录下 `logs/latest.log` 里搜 `mixin`；启动参数加 `-Dmixin.debug.verbose=true -Dmixin.debug.countInjections=true`（loom 的 runClient/runServer 配置里加 `programArgument` 或 IDE 运行参数）能看到每个注入点匹配情况。
 3. **remap 相关**：老 loom 工程报 refmap 缺失 → 按 1.2 节删 `refmap` 字段并升级 loom；新工程若报「mixin 应用失败且方法找不到」，多半是映射混用。
 4. **目标类不在该端存在**：客户端专用类放进 `client` 数组；混淆时代服务端不存在的类进 `server`/`client` 相应数组，别全塞 `mixins`。
-5. **26.x 迁移提醒**：26.1 起不再混淆、官方名直用，从 Yarn 工程迁移到 26.x 时 mixin 的 `method`/`target` 字符串要整体换名，官方文档明示 mixin 是手工修复重点（https://docs.fabricmc.net/develop/porting/mappings/ ）。
+5. **26.x 迁移提醒**：26.1 起不再混淆、官方名直用，从 Yarn 工程迁移到 26.x 时 mixin 的 `method`/`target` 字符串要整体换名，官方文档明示 mixin 是手工修复重点（https://docs.fabricmc.net/1.21.11/develop/porting/mappings ）。
 
 ## 4. client source set 与 mixin 的搭配（进阶）
 

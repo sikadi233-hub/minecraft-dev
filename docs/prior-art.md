@@ -82,3 +82,10 @@ node scripts/prior-art.mjs "<功能关键词>" [--limit 5] [--json]
 - 决定：`reimplement`（自建 `scripts/fetch-api-index.mjs` + provenance 校验）
 
 > 说明：上表中 2026-11 之前的三条为**事后补记**，如实标注，并非当时按本流程执行；从 2026-12-02 起，新功能必须**先记录再实现**。
+
+### 2026-12-18 · Java 入口识别与生命周期锚点去重修复
+
+- 本次检出缺少 `scripts/prior-art.mjs`，手动检索。GitHub 仓库 `java-parser language:javascript` 返回 [canopy](https://github.com/jcoglan/canopy)（MPL-2.0，通用解析器生成器）等，GitHub 代码 `"mc:shutdown" injectStatements` 返回 401（需认证）。
+- npm `java-parser` 命中 [java-parser](https://www.npmjs.com/package/java-parser)（Apache-2.0）、[java-ast](https://www.npmjs.com/package/java-ast)（MIT）。[awesome-dsh-plugin 清单](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/tree/main/data/plugins)（清单 CC0-1.0）按路径筛选 `minecraft|java-parser|java-ast`，见 minecraft-dev-starter、dsh-minecraft-agent 等，未见专用解析器，插件本体许可未核验。
+- 上游核对 [Fabric 映射迁移](https://docs.fabricmc.net/1.21.11/develop/porting/mappings)、[SlimeKnights Gradle 指南](https://slimeknights.github.io/docs/guides/gradle/) 与 [TConstruct POM](https://modmaven.dev/slimeknights/TConstruct/1.12.2-2.13.0.190/TConstruct-1.12.2-2.13.0.190.pom)，仅参考文档与元数据。
+- 决定 `reimplement`。保留零依赖和现有单行语句协议，在本项目限制去重范围并过滤注释与字面量。完整 Java AST 依赖超出本次修复范围，未复制第三方代码。

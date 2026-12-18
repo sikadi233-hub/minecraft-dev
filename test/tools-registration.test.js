@@ -42,7 +42,8 @@ test('mc_network wires the network module instead of a stub', () => {
 })
 
 test('the README tool table lists every registered tool', () => {
-  for (const name of EXPECTED) {
-    assert.ok(README.includes(`\`${name}\``), `README does not mention ${name}`)
+  const rows = README.split('\n').filter(line => line.startsWith('| `mc_')).map(line => line.split('`')[1])
+  for (const name of [...EXPECTED, 'mc_codex']) {
+    assert.ok(rows.includes(name), `README does not mention ${name}`)
   }
 })

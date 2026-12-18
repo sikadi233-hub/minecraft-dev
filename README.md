@@ -2,30 +2,47 @@
 
 [![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com) [![CI](https://github.com/sikadi233-hub/minecraft-dev/actions/workflows/ci.yml/badge.svg)](https://github.com/sikadi233-hub/minecraft-dev/actions/workflows/ci.yml)
 
-Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（`dsh`）：让 agent 更擅长写 Minecraft 服务端插件与模组，覆盖 **MC 1.7.10 ~ 26.4 全时代**（Fabric 26.4 线已钉选并实测构建）。v0.12 起提供三样别处没有的东西：**19 份离线 API 签名索引**（`references/api-index/`，钉选线从 1.7.10 到 26.4）、**确定性分片流水线 `mc_arbitrate`**（契约冻结 → brief → 审计 → 合并 → 编译 → 定点路由，全程不调模型）、**21 条高置信静态审计规则**（含 5 条跨分片检查）。许可以 **Apache-2.0 + NOTICE** 发布。
+为 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 提供 Minecraft 开发工具。从创建工程、查 API、运行 Gradle，到多代理分工时合并注册项、定位编译错误，都可以在同一个会话里完成。
 
-**English:** a Minecraft development plugin for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.4 (Fabric 26.4 pinned and build-verified), 19 offline API signature indexes generated from the pinned artefacts, and a deterministic sharded pipeline (`mc_arbitrate`) - contract freeze, per-shard briefs, 21 audit rules, merge, compile-error routing - with no model call inside the engine. Apache-2.0 with NOTICE.
+[安装](#安装) · [功能一览](#功能一览) · [使用](#使用) · [平台与版本](#平台与版本) · [分片仲裁](#分片仲裁) · [npm](https://www.npmjs.com/package/minecraft-dev) · [Apache-2.0](LICENSE)
 
-适配 dsh **≥ 0.1.5-rc.1**（profile/bundle 插件体系；低于此版本请用 0.7.0 及更早版本），覆盖四条线：**0.1.5-rc.x**（目录形态 preset）、**0.1.7-rc.x**（`agentPresets` 声明形态；0.1.5~0.1.6 仍是 $DSH_HOME/.agent-presets 目录）、**0.2.0-rc.x / 0.2.1-rc.x / 0.2.2-rc.x**、**0.3.0-rc.x**。实测过：`0.1.5-rc.2`、`0.1.7-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`（2026-10-29）、`0.2.2-rc.5`（2026-12-02）、**`0.3.0-rc.1`（2026-12-14，API 逐条核对：`defineTool`、`ctx.tools.register`、`skills.registerProvider` 的 `cwd`、`agentPresets.register`、`tool-subagent` 的 `agentPreset` 均未变）**。`package.json` 的 `engines.dsh` 现在显式声明 "`^0.2.2-rc.5 || ^0.3.0-rc.1`"，存在 `engines.dsh` 时由它单独决定放行（peer 声明仍保持同步）。⚠️ **dsh 0.2.0 起有插件兼容性门禁**（`evaluatePluginCompatibility`）：`@deepseek-ai/dsh*` peer 与运行版本不匹配会**拒绝整包**，不是警告。
+**Minecraft development for DeepSeek Harness** · Scaffold Paper and Spigot plugins or Fabric, Forge and NeoForge mods. Look up API signatures offline and route compile errors to the responsible shard.
 
-已被 [awesome-dsh-plugin](https://awesome-dsh-plugin.com) 收录（`Skills` 分类）。
+## 快速开始
 
-> ⚠️ **dsh 0.2.1 把子代理的 `persona` / `toolFilter` 删了**（`@deepseek-ai/dsh-tool-subagent`）：这两个键现在会**直接抛错** —— *"no longer supported; configure persona and tool plugins in an Agent Preset and select it with agentPreset (spawn only)"*；`backgroundMode` / `enableRunInBackground` 也一并消失（写了不报错，但完全不生效）。因此自 **v0.10.0** 起，A–D 四个角色的"人设 + 工具范围"改为 4 个 Agent Preset（`mc-plan` / `mc-skeleton` / `mc-content` / `mc-verify`，见 `preset/roles.js`），宿主层的 4 行只剩 `provider` / `toolName` / `agentPreset` / `maxDepth`。同时 0.2.1 的委派**一律异步**：调用立即返回 id、完成时通知，角色人设里已写明结果要放在最后一条消息里。
->
-> 兼容性：`agentPreset` 在 **≤ 0.2.0** 上会被静默忽略（schemastery 保留未知键、旧版工具也不读它），所以同一份配置在旧版本上仍然挂载成功，只是那 4 个子代理不带角色人设 —— 旧版本用户可直接选择对应的 preset 来获得角色。详见 `test/subagent-rows.test.js`。
+安装到你实际使用的 profile。下面以 `web` 为例，当前包声明的 dsh 版本范围为 `^0.2.2-rc.5 || ^0.3.0-rc.1`。
 
-> ⚠️ **人设模板只能用 `{{model}}`（和 `{{provider}}`）**：`dsh-system-prompt` 会对每个 `{{name}}` 做注册表校验，未注册的直接抛错，**在模型请求发出之前**就让该轮失败：
-> `unknown prompt variable "{{cwd}}" in section "deployment:persona-prefix"; registered variables: provider, model`。
-> dsh 0.2.1 的 `dsh-agent` 只注册 `provider` 与 `model`，没有 `cwd`/`workspace` 之类的变量。v0.10.0 的人设里写了 `{{cwd}}`，选择 Minecraft 系预设后首轮即失败（[issue #3](https://github.com/sikadi233-hub/minecraft-dev/issues/3)），**v0.10.1 已修复**（去掉该变量与只为插它而存在的 `persona.suffix` 行）。`test/persona-variables.test.js` 现在把可用变量钉死为 `provider`/`model`。
+```sh
+dsh plugin --profile web add minecraft-dev
+```
 
-> ⚠️ **dsh 0.2.0 起有插件兼容性门禁**（`dsh-app-boot` 的 `evaluatePluginCompatibility`）：导入插件前拿它的 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` **peer 声明**与运行版本比对，**任一条不匹配就拒绝导入整包** —— 不是警告，是拒绝安装/整包被跳过（工具、技能、preset 全部消失，且 App 里可能只表现为"插件装了但没反应"）。而 node-semver 无法用单条范围表达"这些线的任意预发布版"（`^0.1.5-rc.1` 即使带 `includePrerelease` 也不匹配 `0.2.0-rc.2`），所以 peer **必须逐条枚举**；新增 dsh 线时同步加一条，否则插件会静默失效。详见 `test/peers.test.js`。
-> 万一 dsh 又先发了新线而本插件还没跟上，可以用门禁自带的精确版本豁免兜底（自担风险，仅对那一个版本生效）：`dsh plugin --profile <name> allow-version minecraft-dev@<版本> --dsh-version <运行版本> --accept-risk`。
+重启 dsh 服务，在 Minecraft 工作区的新会话里试试这条请求。
 
-> **dsh 0.1.7 起 preset 的声明方式变了**，本插件两种都支持并在运行时自动选择：0.1.5–0.1.6 的 preset 是 `$DSH_HOME/.agent-presets/<id>/` 目录（插件启动时拷贝，已存在则不覆盖本地修改）；0.1.7 起 preset 改为 Cordis 声明行（`@deepseek-ai/dsh-agent-preset`）交给 `agentPresets` 服务，插件随之改用 `agentPresets.register()` 提交同一批行（`preset/*/rows.js`）。两种形态由同一个源生成，并由测试锁死一致。
+> 在 ./hello-paper 新建 Paper 1.21.8 插件，包名 com.example.hello。添加 /hello 命令，回复玩家名字。运行 Gradle build，成功后告诉我 JAR 路径，失败就列出第一条编译错误和对应文件。
 
-**许可**：v0.12.0 起 [Apache-2.0](LICENSE) + [NOTICE](NOTICE)；此前版本仍为 MIT。**源码**：[GitHub](https://github.com/sikadi233-hub/minecraft-dev)｜**npm**：[`minecraft-dev`](https://www.npmjs.com/package/minecraft-dev)（线上 latest 为 0.10.1，0.12.x 尚未发布）。
+首次构建通常需要联网下载 Gradle、JDK 或依赖。构建成功后，还需在目标服务端加载插件并执行 `/hello`，才能验证运行效果。详见[前置要求](#前置要求)。
 
 ## 功能一览
+
+- **五个平台**。覆盖 MC 1.7.10 至 26.4 的部分版本，26.4 目前仅钉选 Fabric。矩阵外动态解析的工程会标为 `unverified`。
+- **19 份离线 API 索引**。按平台和版本检索公开签名。Spigot 1.7.10 需要自行提供 API JAR。
+- **分片开发**。先约定接口和文件归属，再执行 21 条静态审计规则、合并注册项，并将编译错误分配回对应分片。仲裁引擎本身不调用模型。
+
+### 4 个通用工具和 1 个架构师专用工具
+
+| 工具 | 什么时候用 |
+|---|---|
+| `mc_scaffold` | 创建工程，生成构建脚本、入口类、平台元数据和 Gradle Wrapper。 |
+| `mc_gradle` | 在指定工程运行 Gradle 任务，查看退出码、耗时和构建日志。 |
+| `mc_arbitrate` | 冻结契约、拆分任务、审计与合并分片，定位编译错误。 |
+| `mc_network` | 诊断 DNS、TLS 和仓库连通性，按需生成项目级 Gradle 镜像脚本。 |
+| `mc_codex` | 仅供「Minecraft 架构师」预设调用已安装的 Codex CLI，生成架构方案。 |
+
+### 网络与文件写入
+
+钉选版本的工程生成和内置索引查询可离线使用。动态解析会请求平台元数据并缓存到插件的 `.cache/dynamic/`。网络诊断会把默认或指定的主机名发送至系统 DNS 和公共 DoH 服务，并探测目标 HTTPS 地址。`hosts` 只打印建议，`init` 在项目内写入 `.mcdev/gradle/mirrors.init.gradle`。
+
+仲裁会保存 `.mcdev/` 下的契约和报告。合并会修改项目文件，可先用 `dryRun: true` 预览。Gradle 和 Codex 会按各自配置联网并保存缓存或会话记录，具体权限见 [package.json](package.json)。
 
 ### 9 个技能（模型按需加载，不占常驻上下文）
 
@@ -40,15 +57,6 @@ Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/dee
 | `minecraft-major-mods` | 大型模组附属开发：28 个模组条目（1.7.10×10 / 1.12.2×8 / 现代×10，含拔刀剑、神秘时代、匠魂、植物魔法、Create、Botania、AE2、Mekanism、Curios、JEI/REI 等），每条含核实过的 curse.maven 坐标与扩展点 |
 | `minecraft-intake` | **任务信息核对（v0.7）**：用户请求写插件/mod/附属但信息不足时，按场景批量提问（版本/平台/加载器/核心/混合端/兼容性/部署），一次问全、不重复问、授权默认 |
 | `minecraft-swarm` | **分片仲裁（v0.12）**：`mc_arbitrate` 的 7 个 action——契约冻结（含线程模型/API 白名单）、三段式 brief、21 条审计规则、合并、编译错误定点路由、升级材料、状态汇总 |
-
-### 3 个工具
-
-| 工具 | 用途 |
-|---|---|
-| `mc_scaffold` | 一句话创建完整可构建项目：paper / fabric / forge / neoforge / spigot 五平台，自动配好构建脚本、主类、元数据、**时代对应的 Gradle wrapper** |
-| `mc_gradle` | 在项目里跑 `gradlew <task>`：终端卡片显示、超时自动杀进程树、输出头尾截断、非零退出码不报错而是可读呈现 |
-| `mc_network` | **网络诊断 + 构建镜像**：对比系统解析与公共 DoH（阿里/腾讯/Cloudflare/Google），逐主机报 `dns-stale`（DNS 缓存没刷新）/`dns-failed`/`tcp-blocked`/`tls-intercepted`/`http-error`，覆盖 GitHub、npm、PaperMC、Fabric、NeoForge、Forge、Gradle、Maven Central；`init` 在项目内生成 `.mcdev/gradle/mirrors.init.gradle`（不碰 `~/.gradle`），`mc_gradle mirrors=true` 自动 `-I` 应用；`hosts` 只打印建议，不写系统文件 |
-| `mc_codex` | **只在「Minecraft 架构师」预设里可用**：把架构 brief 写到 `<项目>/.dsh/codex-architect.md`，再用**你自己的 Codex CLI** 跑一次完全可见的架构会话——默认走官方 `codex app-server --stdio` 协议（**会话会出现在 Codex 桌面版列表里、可续聊**），也可 `mode: "exec"` 退回 `codex exec`；命令、完整输出、退出码、用时、改动文件、会话 id/线程 id、rollout 路径、token 用量全部回到会话里 |
 
 ### 4 个内置子代理（v0.5.0，四子代理团队）
 
@@ -93,6 +101,16 @@ Minecraft 开发插件 for [DeepSeek Harness](https://github.com/deepseek-ai/dee
 
 ## 安装
 
+<details>
+<summary>旧版 dsh 兼容性与预设迁移</summary>
+
+历史验证版本包括 `0.1.5-rc.2`、`0.1.7-rc.1`、`0.2.1-rc.2`、`0.2.1-rc.3`、`0.2.1-rc.5`、`0.2.2-rc.5` 和 `0.3.0-rc.1`。安装当前版本请以 `package.json` 的 `engines.dsh` 为准。dsh 0.2.0 起引入兼容性门禁，版本不匹配可能导致整包无法加载。
+
+dsh 0.1.7 起使用 `agentPresets.register()`，更早版本使用 `$DSH_HOME/.agent-presets`。0.2.1 起子代理使用 `agentPreset` 选择角色，移除了 `persona` 和 `toolFilter`。旧配置迁移时请同步更新。人设模板仅使用 `{{model}}` 和 `{{provider}}`。
+
+</details>
+
+
 ### 方式一：npm 安装（推荐）
 
 ```sh
@@ -106,7 +124,7 @@ dsh plugin --profile web add minecraft-dev
 
 ```sh
 cd minecraft-dev && pnpm pack        # 产出 minecraft-dev-x.y.z.tgz
-dsh plugin --profile web add ./minecraft-dev-0.5.0.tgz
+dsh plugin --profile web add ./minecraft-dev-x.y.z.tgz
 ```
 
 ### 方式三：源码直连（开发迭代，改完即生效）
@@ -214,7 +232,7 @@ cp -r <minecraft-dev 仓库>/preset/minecraft ~/.dsh/.agent-presets/
 - 某环失败：附上失败报告重委派同一环，或宿主小修后继续；不要静默跳过 D。
 - 每个子代理独立上下文、看不到宿主对话，委派 prompt 必须带绝对路径；最终回复有行数上限（A=5 行摘要、B/C≤30 行变更清单、D≤40 行验证报告）。
 
-### 平台 × 版本支持矩阵（mc_scaffold）
+## 平台与版本
 
 | 平台 | 支持版本 | Java |
 |---|---|---|
@@ -224,9 +242,9 @@ cp -r <minecraft-dev 仓库>/preset/minecraft ~/.dsh/.agent-presets/
 | neoforge | 1.20.1 / **1.21.1** / 1.21.x（1.21.11）/ 26.2 / **26.3**（上游只有 `-beta`） | 17 / 21 / 21 / 25 |
 | spigot | 1.7.10 / 1.12.2 | 8 |
 
-26.x 的坐标按版本钉死（26.2、26.3，以及 Fabric 26.4）：mod 平台请求一个未钉的版本（如 `26.5`）会**显式报错**并列出已钉版本，不会静默给你另一版的项目。26.2 的坐标：fabric `loom 1.17.19 / loader 0.19.3 / api 0.157.0+26.2`、neoforge `moddev 2.0.144 / 26.2.0.59`；26.3：fabric `loom 1.17.21 / loader 0.19.5 / api 0.161.0+26.3`、neoforge `moddev 2.0.147 / 26.3.0.12-beta`；**26.4 Fabric**：`loom 1.19.7 / loader 0.20.1 / api 0.169.2+26.4 / Gradle 9.8.0`。26.2/26.3 的 fabric loom 留在 1.17 线是刻意的：1.18.2 要求 **Gradle 自身跑在 Java 25** 上，会把「用旧 JDK 启动 Gradle」的用户挡掉；但 26.4 的 Minecraft setup 在 loom 1.17/1.18 上直接失败（`NumberFormatException: "3-mojang"`），只能升到 1.19.7——它同样要求 Gradle 9.8 + Gradle JVM 25，因此 26.4 线的用户必须用 JDK 25 启动 Gradle。**Fabric 26.4 已真机构建通过**（2026-12-09，`BUILD SUCCESSFUL`）；Paper/NeoForge 26.4 尚未钉选（上游目前只有 alpha/beta）。
+26.x 的坐标按版本钉死（26.2、26.3，以及 Fabric 26.4）。矩阵外的 Fabric 和 NeoForge 版本会尝试动态解析，解析失败时会报错。26.2 的坐标：fabric `loom 1.17.19 / loader 0.19.3 / api 0.157.0+26.2`、neoforge `moddev 2.0.144 / 26.2.0.59`；26.3：fabric `loom 1.17.21 / loader 0.19.5 / api 0.161.0+26.3`、neoforge `moddev 2.0.147 / 26.3.0.12-beta`；**26.4 Fabric**：`loom 1.19.7 / loader 0.20.1 / api 0.169.2+26.4 / Gradle 9.8.0`。26.2/26.3 的 fabric loom 留在 1.17 线是刻意的：1.18.2 要求 **Gradle 自身跑在 Java 25** 上，会把「用旧 JDK 启动 Gradle」的用户挡掉；但 26.4 的 Minecraft setup 在 loom 1.17/1.18 上直接失败（`NumberFormatException: "3-mojang"`），只能升到 1.19.7——它同样要求 Gradle 9.8 + Gradle JVM 25，因此 26.4 线的用户必须用 JDK 25 启动 Gradle。**Fabric 26.4 已真机构建通过**（2026-12-09，`BUILD SUCCESSFUL`）；Paper/NeoForge 26.4 尚未钉选（上游目前只有 alpha/beta）。
 
-#### 任意版本：Paper / Fabric / NeoForge 的动态解析（v0.14.0）
+### Paper / Fabric / NeoForge 的动态解析（v0.14.0）
 
 钉选矩阵是**已验证**的默认路径（每条线都跑过真机构建）；矩阵之外的版本，这三个平台可以按加载器**官方元数据**现场解析坐标，而不是硬编码：
 
@@ -274,7 +292,7 @@ npm run fetch-mod-api-index  # 按 major-mods 技能里的坐标尝试解析 mod
 npm run check-api-index      # 只校验已提交索引的 provenance 是否完整（不联网）
 ```
 
-### 平台 API 签名索引（离线，覆盖全部钉选线）
+### 平台 API 签名索引（离线，覆盖 20 条钉选线中的 19 条）
 
 每个平台技能下有一份 `references/api-index/<MC 版本>.md`，由 `scripts/fetch-mc-api-index.mjs` 用 `javap -public`（或源码正则）从**钉选版本的工件**提取，用于离线 `grep` 精确签名 —— 因为 web 兜底在不少网络下不可靠，而"凭记忆写签名"是本项目的铁律禁区。
 
@@ -302,20 +320,11 @@ npm run check-api-index      # 只校验已提交索引的 provenance 是否完�
 
 **mod 前置 API** 走另一条路（`npm run fetch-mod-api-index -- --mod-jars <目录>`）：第三方 mod 的派生签名不进 npm 包，索引只写 `.cache/mod-api/`（gitignored）；jar 是 SRG/intermediary 命名时会在文件头标注，别把 MC 类型名当可读。
 
-### npm 发布（用户已授权自动执行）
+### 发布
 
-**发布流程由 agent 自动执行**（用户 2026-08-31 确认"以后都这样发"）：
+维护者通过双因素认证发布 npm 包。发布前运行 `npm test`、`npm run check-api-index` 和 `npm pack --dry-run`。已发布版本以 [npm](https://www.npmjs.com/package/minecraft-dev) 为准。
 
-1. `npm whoami --registry=https://registry.npmjs.org` 确认登录；401/404 时先 `npm login --auth-type=web --registry=https://registry.npmjs.org`（浏览器授权，TTY 下会打印完整 `https://www.npmjs.com/auth/cli/...` 链接）。
-2. `npm publish --registry=https://registry.npmjs.org`（prepublishOnly 自动跑测试）。
-3. 发布后 `npm view <name> version` 验证（npm 提示"processing may take a few minutes"，验证需稍等）。
-
-已知坑（2026-08-31 实测）：
-- **token 过期** → `npm publish` 报 `404 PUT /package - Not found`（npm 对未授权发布统一回 404 掩码；不是网络问题）。解法：重新 web 登录。
-- **版本已 staged** → 报 `409 Cannot publish over previously staged version "X.Y.Z"`（上次发布中断残留）。解法：等 staged 过期，或 bump 到下一个版本发布。
-- 浏览器授权 URL 只在真实 TTY 显示（管道/重定向时被 `***` 打码）——需要用户终端操作时明确交给用户。
-
-## Known Limitations and Deferred Work
+## 已知限制
 
 - API 参考为精选高频签名（非全量 Javadoc），每份标注核对日期；`npm run check-links` 校验 http(s) 链接与 curse.maven projectId（经 api.cfwidget.com；403 限流等归 UNVERIFIABLE），**fileId 仍须以 CurseForge 文件页「Curse Maven 代码」为准**。API 更新流程：改 references → `npm run check-links` → 人工复核 UNVERIFIABLE 项。
 - `mc_gradle` 依赖目标机存在 taskkill（win32）；输出截断为头尾内联标记，不做 spill 文件。
@@ -343,7 +352,12 @@ npm run check-api-index      # 只校验已提交索引的 provenance 是否完�
 - **app-server 模式的两条协议细节（实测，0.155.0-alpha.9.2）**：① `turn/completed` **不带** usage，token 总量只能从 rollout 的 `event_msg`/`token_count`/`info.total_token_usage.total_tokens` 读，所以 `mc_codex` 会自己去读那个文件的尾部；② 线程的 `source` 由 app-server 协议决定（实测为 `vscode`，`originator` = 客户端名 `DeepSeek Harness`），**不能用参数指定**（`sessionStartSource` 只接受 `startup`/`clear`，`codex exec resume --thread-source vscode` 也不会改已有线程的 source）。
 - **CLI 会话不进 Codex 桌面版列表（实测）**：`codex exec` 线程在 `state_5.sqlite` 里是 `source='exec'`、`has_user_event=0`，而桌面版侧边栏的 `thread/list` 带固定 `sourceKinds` 白名单（只含 `vscode`/`appServer` 一类），所以 App 里找不到；这也是 `mc_codex` 默认改用 app-server 模式的原因——该模式下线程是 `source='vscode'`，实测跑完立刻出现在默认 `thread/list` 结果里。`mode: "exec"` 时仍额外回报 `rolloutPath`，续接用 `codex exec resume <id> "…"`。
 
-## 分片并发与三级仲裁（v0.12.0）
+## 分片仲裁
+
+**v0.16.2 合并行为**。启动和关闭语句分别在各自锚点下去重，同一批中的重复语句只插入一次。其他方法或嵌套花括号中的相同调用不会阻止插入。入口识别会忽略注释、字符串和 Java 文本块。多个 Java 文件匹配入口时，合并会以 `ambiguous-entry-class` 中止，返回候选路径，不修改工程源码或构建文件。
+
+识别范围限于 `src/main/java` 下的 Java 源文件和独立成行的模板锚点。它使用轻量词法检查，无法解析完整 Java 语义或 Kotlin 源码。手写工程建议先预览合并计划。
+
 
 当任务跨 **3 个以上模块**（指令 + 监听 + 存储 + GUI…）时，单线串行容易上下文腐化。v0.12.0 增加一个**确定性仲裁引擎**（工具 `mc_arbitrate`，7 个 action，**全部不调用模型**），把"契约冻结 → 分片并发 → 逐片审计 → 合并 → 编译 → 定点修复"固化成流程；并发本身由 host 用既有 `subagent_mc_content` 驱动（插件不实现调度器）。
 

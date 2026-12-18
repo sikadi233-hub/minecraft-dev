@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { arbitrate } from '../lib/arbitration/tool.js'
 import { mergeProject, findEntryFile, injectStatements, mergeJsonMetadata } from '../lib/arbitration/merge.js'
 import { dialectOf, injectDependencies, hasDependencyAnchor } from '../lib/arbitration/parse-gradle.js'
 import { hasPluginYmlAnchors, mergePluginYml } from '../lib/arbitration/parse-plugin-yml.js'
@@ -341,4 +342,50 @@ test('a fields injection does not discard the lifecycle injection of the same me
     const second = mergeProject({ projectDir: root })
     assert.equal(second.written.length, 0, 'the second merge has nothing left to write')
   } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('lifecycle hooks deduplicate per anchor and preserve CRLF across reruns', () => {
+  const input = ['void reload() {', '    cache.clear();', '}', 'void disable() {',
+    '    // [mc:shutdown]', '    if (debug) {', '        cache.clear();', '    }', '}'].join('\r\n')
+  const options = { anchor: '// [mc:shutdown]', statements: ['cache.clear();', 'cache.clear();'] }
+  const first = injectStatements({ ...options, content: input })
+  assert.equal(first.inserted, 1)
+  assert.equal(first.content, input.replace('    if', '        cache.clear();\r\n    if'))
+  assert.deepEqual(injectStatements({ ...options, content: first.content }), { ...first, inserted: 0 })
+})
+
+test('comments and text blocks cannot create Java entry points or anchors', t => {
+  const root = paperProject()
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const fake = ['/* extends JavaPlugin', '// [mc:init]', '*/', 'class A {',
+    'String s = """', 'extends JavaPlugin', '// [mc:init]', '""";', '}'].join('\n')
+  write(root, 'src/main/java/A.java', fake)
+  assert.equal(findEntryFile(root, 'paper'), 'src/main/java/com/example/plugin/MyPlugin.java')
+  assert.equal(injectStatements({ content: fake, anchor: '// [mc:init]', statements: ['a();'] }).found, false)
+})
+
+test('ambiguous Java entry points abort before writing shared files', async t => {
+  const root = paperProject()
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  shard(root, 'storage-shard')
+  write(root, 'src/main/java/Second.java', 'class Second extends JavaPlugin {}')
+  const result = mergeProject({ projectDir: root })
+  assert.equal(result.aborted, 'ambiguous-entry-class')
+  const card = await arbitrate({ action: 'merge', projectDir: root })
+  assert.match(card.extra, /Second\.java/)
+  assert.match(result.report, /Second\.java/)
+  assert.match(result.report, /MyPlugin\.java/)
+  assert.equal(readFileSync(join(root, 'build.gradle'), 'utf8'), BUILD_GRADLE)
+})
+
+test('identical startup and shutdown calls are both merged exactly once', t => {
+  const root = paperProject()
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  shard(root, 'storage-shard', { lifecycleHooks: {
+    onEnablePriority: 10, initStatements: ['cache.clear();'], onDisableStatements: ['cache.clear();'],
+  } })
+  assert.equal(mergeProject({ projectDir: root }).ok, true)
+  assert.deepEqual(mergeProject({ projectDir: root }).written, [])
+  const java = readFileSync(join(root, findEntryFile(root, 'paper')), 'utf8')
+  assert.equal(java.split('cache.clear();').length, 3)
 })

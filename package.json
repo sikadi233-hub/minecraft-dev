@@ -1,6 +1,6 @@
 {
   "name": "minecraft-dev",
-  "version": "0.16.1",
+  "version": "0.16.2",
   "author": "sikadi233",
   "description": "Minecraft development for DeepSeek Harness: Paper/Spigot plugins and Fabric/Forge/NeoForge mods across MC 1.7.10-26.4, offline API signature indexes, the mc_scaffold/mc_gradle tools, and a deterministic sharded pipeline (mc_arbitrate) with 21 audit rules.",
   "type": "module",
@@ -40,15 +40,39 @@
   },
   "disclosure": {
     "cloud": false,
-    "network": [],
+    "network": [
+      "github.com",
+      "api.github.com",
+      "codeload.github.com",
+      "raw.githubusercontent.com",
+      "objects.githubusercontent.com",
+      "registry.npmjs.org",
+      "repo.papermc.io",
+      "meta.fabricmc.net",
+      "maven.fabricmc.net",
+      "maven.neoforged.net",
+      "files.minecraftforge.net",
+      "services.gradle.org",
+      "repo.maven.apache.org",
+      "dl.google.com",
+      "api.modrinth.com",
+      "dns.alidns.com",
+      "doh.pub",
+      "cloudflare-dns.com",
+      "dns.google",
+      "maven.aliyun.com",
+      "mirrors.tencent.com",
+      "repo.huaweicloud.com"
+    ],
     "offlineMode": true,
     "apiKeys": [],
     "permissions": {
-      "filesystem": "mc_scaffold writes files under the user-specified targetDir only; mc_codex writes the architecture brief and the last-message file under <projectDir>/.dsh/; minecraft-preset may write the bundled agent presets into $DSH_HOME/.agent-presets on boot (skipped when already present)",
-      "subprocess": "mc_gradle executes gradlew inside the user-specified project directory; mc_codex runs the Codex CLI the user already installed with <projectDir> as its working directory (only from the Minecraft 架构师 preset) — by default through the official `codex app-server --stdio` protocol, which creates a real Codex session visible in the Codex desktop app, or via `codex exec` when mode=exec is requested"
+      "filesystem": "mc_scaffold writes under targetDir and may cache dynamic metadata in the plugin .cache/dynamic directory. mc_arbitrate writes project .mcdev files and merges project sources, build scripts and metadata. mc_network init writes .mcdev/gradle/mirrors.init.gradle. Gradle may update project outputs and user caches. mc_codex writes the architecture brief and the last-message file under <projectDir>/.dsh/; minecraft-preset may write the bundled agent presets into $DSH_HOME/.agent-presets on boot (skipped when already present)",
+      "subprocess": "mc_gradle executes gradlew inside the user-specified project directory; mc_codex runs the Codex CLI the user already installed with <projectDir> as its working directory (only from the Minecraft 架构师 preset) — by default through the official `codex app-server --stdio` protocol, which creates a real Codex session visible in the Codex desktop app, or via `codex exec` when mode=exec is requested",
+      "network": "Pinned scaffolds and bundled indexes work offline. Dynamic versions query platform metadata. mc_network probes default or caller-specified hosts via system DNS, public DoH and HTTPS. Gradle and Codex may contact additional services according to their configuration."
     },
     "jurisdiction": [],
-    "retention": "none"
+    "retention": "Local caches, generated files and reports persist until removed. Codex session history follows the local CLI configuration."
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",

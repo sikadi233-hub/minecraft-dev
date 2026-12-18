@@ -42,7 +42,7 @@ public static void onResearchDone(ResearchEvent.Research evt) {
 ## Tinkers Construct（匠魂2，SlimeKnights：mDiyo/bonii）
 - CurseForge：https://www.curseforge.com/minecraft/mc-mods/tinkers-construct（projectId 74072，核实 2026-08-16；来源 https://api.cfwidget.com/minecraft/mc-mods/tinkers-construct 与 mcmod.cn 词条交叉）
 - 简介：工具铸造与冶炼炉模组（材料/部件/强化体系）。1.12.2 线为 TiC2，Forge 14.23.x；前置 Mantle。1.12.2 线已于 2020-08 冻结，最终版 **1.12.2-2.13.0.190**。
-- 官方 maven：有 — https://dvs1.progwml6.com/files/maven （modmaven.dev 同源镜像）；`compileOnly "slimeknights:TConstruct:1.12.2-2.13.0.190"`（2026-08-16 实测 metadata 200，POM 无传递依赖，无需另拉 Mantle 即可编译）；Mantle 官方坐标见 https://slimeknights.github.io/docs/guides/gradle/ （dvs1 上 Mantle metadata 404，拉不到就从 curse.maven 兜底）
+- Maven 仓库可用 https://modmaven.dev/ （[上游版本 POM](https://dvs1.progwml6.com/files/maven/slimeknights/TConstruct/1.12.2-2.13.0.190/TConstruct-1.12.2-2.13.0.190.pom)）；`compileOnly "slimeknights:TConstruct:1.12.2-2.13.0.190"`（2026-08-16 实测 metadata 200，POM 无传递依赖，无需另拉 Mantle 即可编译）；Mantle 官方坐标见 https://slimeknights.github.io/docs/guides/gradle/ （dvs1 上 Mantle metadata 404，拉不到就从 curse.maven 兜底）
 - curse.maven 兜底：`compileOnly "curse.maven:tinkers-construct-74072:<fileId>"`（fileId 从 Files 页复制）
 - 本时代常用版本：1.12.2-2.13.0.190（终版；此前稳定版 2.12.x 系列，如 1.12.2-2.12.0.157）
 - 版本线注意：1.12.2 与 1.11/1.10 不通用坐标，1.7.10 老线（匠魂 1）坐标与 API 完全不同，见 mods-1.7.10.md

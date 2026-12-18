@@ -43,3 +43,14 @@ test('the dsh manifest still declares a server bundle patch', () => {
   assert.equal(pkg.dsh.kind, 'server')
   assert.ok(existsSync(join(REPO, ...pkg.dsh.bundle.patch.replace(/^\.\//, '').split('/'))), 'bundle patch must exist')
 })
+
+test('disclosure covers diagnostic hosts, mirrors and project writes', async () => {
+  const { PROBE_HOSTS, MAVEN_MIRRORS } = await import('../lib/network-probe.js')
+  const { network, permissions } = pkg.disclosure
+  for (const host of [...PROBE_HOSTS, 'api.modrinth.com', 'dns.alidns.com', 'doh.pub', 'cloudflare-dns.com', 'dns.google',
+    ...MAVEN_MIRRORS.flatMap(m => [m.plugins, m.central].map(url => new URL(url).hostname))]) {
+    assert.ok(network.includes(host), host)
+  }
+  assert.match(permissions.filesystem, /mc_arbitrate/)
+  assert.match(permissions.filesystem, /mirrors\.init\.gradle/)
+})
